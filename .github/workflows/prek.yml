@@ -1,10 +1,15 @@
+---
+# Managed by ansible-github (prek). Changes made here are overwritten by
+# the next playbook run; change the template in roles/github_repo/templates/
+# instead.
 name: prek
 
 # Runs the hooks in .pre-commit-config.yaml over every file: whitespace and
-# line endings, merge-conflict markers, private keys, executable bits, and the
-# syntax of YAML, JSON, TOML and XML. The same config is the local git hook
-# (`prek install`), so a red job reproduces with `prek run --all-files`.
-on:
+# line endings, merge-conflict markers, private keys, executable bits, the
+# syntax of YAML, JSON, TOML and XML, and the workflows with actionlint and
+# zizmor. The same config is the local git hook (`prek install`), so a red
+# job reproduces with `prek run --all-files`.
+"on":
   pull_request:
   push:
     branches: [main]
