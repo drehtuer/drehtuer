@@ -37,6 +37,18 @@ repos:
       # pushes to main, where it would always fail.
       - id: no-commit-to-branch
 
+  # The repository table in README.md is sorted and has no duplicates. Whether
+  # it is complete needs the GitHub API, so only CI checks that
+  # (.github/workflows/check-repo-list.yml).
+  - repo: local
+    hooks:
+      - id: repo-list-order
+        name: repository list is sorted
+        entry: python3 .github/scripts/check_repo_list.py --offline
+        language: system
+        files: ^(README\.md|\.github/scripts/check_repo_list\.py)$
+        pass_filenames: false
+
   # The workflows in .github/workflows/. Unlike the builtin hooks these are
   # downloaded, so each is pinned to a commit; Renovate moves the SHA and the
   # `# frozen:` version together.
