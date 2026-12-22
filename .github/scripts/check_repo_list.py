@@ -3,13 +3,18 @@
 
 Fails if the table
   * misses a public, non-archived, non-fork repository,
-  * lists a repository that is private, archived or gone, or
+  * lists a repository that is private, archived or gone,
+  * lists a repository more than once, or
   * is not sorted alphabetically (case-insensitive).
 
 The repository list is fetched with `gh api`, so GH_TOKEN must be set. Only
 public repositories are queried, so private names never reach the output.
+
+With --offline only the last two checks run. They need neither network nor
+token, which is what the prek hook in .pre-commit-config.yaml uses.
 """
 
+import argparse
 import json
 import os
 import re
@@ -20,12 +25,14 @@ BEGIN = "<!-- BEGIN repositories"
 END = "<!-- END repositories -->"
 
 
-def table_repos(readme, owner):
+def table_repos(readme, owner=None):
+    """Repository names in table order; without an owner, any owner matches."""
     start, end = readme.find(BEGIN), readme.find(END)
     if start < 0 or end < start:
         sys.exit("README.md: repository block markers not found")
     row = re.compile(
-        r"^\|\s*\[([^\]]+)\]\(https://github\.com/%s/([^)/]+)\)" % re.escape(owner),
+        r"^\|\s*\[([^\]]+)\]\(https://github\.com/%s/([^)/]+)\)"
+        % (re.escape(owner) if owner else "[^/]+"),
         re.IGNORECASE,
     )
     names = []
@@ -48,11 +55,22 @@ def public_repos(owner):
     return {r["name"]: r for r in repos if r["visibility"] == "public"}
 
 
-def main():
-    owner = os.environ.get("REPO_OWNER") or os.environ["GITHUB_REPOSITORY_OWNER"]
-    with open("README.md", encoding="utf-8") as f:
-        listed = table_repos(f.read(), owner)
+def check_order(listed):
+    """Checks that need only the table itself."""
+    errors = []
+    if not listed:
+        errors.append("No repositories found in the table")
+    lower = [n.lower() for n in listed]
+    for name in sorted({n for n in listed if lower.count(n.lower()) > 1}):
+        errors.append("Repository listed more than once: %s" % name)
+    if listed != sorted(listed, key=str.lower):
+        errors.append("Table is not sorted alphabetically. Expected order: %s"
+                      % ", ".join(sorted(listed, key=str.lower)))
+    return errors
 
+
+def check_public(listed, owner):
+    """Checks against the owner's public repositories on GitHub."""
     public = public_repos(owner)
     expected = {n for n, r in public.items() if not r["archived"] and not r["fork"]}
 
@@ -70,18 +88,32 @@ def main():
             errors.append("Listed repository is archived: %s" % name)
         elif repo["fork"]:
             errors.append("Listed repository is a fork: %s" % name)
-    dupes = {n for n in listed if [x.lower() for x in listed].count(n.lower()) > 1}
-    for name in sorted(dupes):
-        errors.append("Repository listed more than once: %s" % name)
-    if listed != sorted(listed, key=str.lower):
-        errors.append("Table is not sorted alphabetically. Expected order: %s"
-                      % ", ".join(sorted(listed, key=str.lower)))
+    return errors
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Check the repository table in README.md.")
+    parser.add_argument("--offline", action="store_true",
+                        help="check only order and duplicates, without asking GitHub")
+    args = parser.parse_args()
+
+    owner = None
+    if not args.offline:
+        owner = os.environ.get("REPO_OWNER") or os.environ["GITHUB_REPOSITORY_OWNER"]
+    with open("README.md", encoding="utf-8") as f:
+        listed = table_repos(f.read(), owner)
+
+    errors = [] if args.offline else check_public(listed, owner)
+    errors += check_order(listed)
 
     for e in errors:
         print("::error file=README.md::%s" % e)
     if errors:
         return 1
-    print("README.md lists all %d public repositories in order." % len(expected))
+    if args.offline:
+        print("README.md lists %d repositories in order." % len(listed))
+    else:
+        print("README.md lists all %d public repositories in order." % len(listed))
     return 0
 
 
