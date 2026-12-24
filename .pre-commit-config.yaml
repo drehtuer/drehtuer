@@ -1,9 +1,11 @@
 ---
-# Repository hygiene checks, run by prek (https://prek.j178.dev).
+# Managed by ansible-github (lint). Changes made here are overwritten by the
+# next playbook run; change the template in roles/github_repo/templates/lint/
+# or the settings of this repository in group_vars/all/ instead.
 #
-# `repo: builtin` hooks are prek's own implementations: nothing to download
-# and nothing to pin. `prek install` sets up the git hook; CI runs the same
-# config in .github/workflows/prek.yml (`prek run --all-files` reproduces it).
+# Hooks run by prek (https://prek.j178.dev). `repo: builtin` hooks are prek's
+# own: nothing to download or pin. `prek install` sets up the git hook,
+# `prek run --all-files` checks everything.
 repos:
   - repo: builtin
     hooks:
@@ -29,6 +31,11 @@ repos:
       # Syntax of data files.
       - id: check-yaml
       - id: check-json
+        exclude: ^\.(devcontainer|vscode)/.*\.json$
+      - id: check-jsonc
+        files: ^\.(devcontainer|vscode)/.*\.json$
+        types: [json]  # prek tags these files json, not jsonc
+        args: [--allow-trailing-commas]
       - id: check-json5
       - id: check-toml
       - id: check-xml
@@ -37,33 +44,23 @@ repos:
       # pushes to main, where it would always fail.
       - id: no-commit-to-branch
 
-  # The repository table in README.md is sorted and has no duplicates. Whether
-  # it is complete needs the GitHub API, so only CI checks that
-  # (.github/workflows/check-repo-list.yml).
-  - repo: local
-    hooks:
-      - id: repo-list-order
-        name: repository list is sorted
-        entry: python3 .github/scripts/check_repo_list.py --offline
-        language: system
-        files: ^(README\.md|\.github/scripts/check_repo_list\.py)$
-        pass_filenames: false
-
-  # The workflows in .github/workflows/. Unlike the builtin hooks these are
-  # downloaded, so each is pinned to a commit; Renovate moves the SHA and the
-  # `# frozen:` version together.
-  #
-  # actionlint: workflow syntax, the `${{ }}` expressions, and the shell in
-  # `run:` blocks (that part needs shellcheck on the PATH, as on GitHub's
-  # runners).
+  # GitHub Actions workflows: actionlint checks syntax, expressions and the
+  # shell in `run:` blocks, zizmor checks security.
   - repo: https://github.com/rhysd/actionlint
     rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # frozen: v1.7.12
     hooks:
       - id: actionlint
-
-  # zizmor: workflow security. Actions not pinned to a commit, template
-  # injection, credentials left in .git, cache poisoning.
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
     rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
     hooks:
       - id: zizmor
+
+  # --- This repository only ---
+  - repo: local
+    hooks:
+    - id: repo-list-order
+      name: repository list is sorted
+      entry: python3 .github/scripts/check_repo_list.py --offline
+      language: system
+      files: ^(README\.md|\.github/scripts/check_repo_list\.py)$
+      pass_filenames: false
