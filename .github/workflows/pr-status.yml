@@ -1,0 +1,68 @@
+name: Pull request status
+
+# Counts the open pull requests of all public repositories (ready to merge, in
+# progress, failed) and publishes the numbers as pr-status.json on the branch
+# pr-status. The badges in README.md read that file. The branch holds a single
+# commit that is replaced when the numbers change, so main stays free of them.
+#
+# On pull requests that change the counting it only counts, without publishing.
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  push:
+    branches: [main]
+    paths: &paths
+      - .github/scripts/count_pull_requests.py
+      - .github/workflows/pr-status.yml
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: pr-status-${{ github.ref }}
+
+permissions: {}
+
+jobs:
+  count:
+    name: Count pull requests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push to the branch pr-status
+      checks: read
+      pull-requests: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Count
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "${RUNNER_TEMP}/pr-status"
+          python3 .github/scripts/count_pull_requests.py > "${RUNNER_TEMP}/pr-status/pr-status.json"
+          cat "${RUNNER_TEMP}/pr-status/pr-status.json"
+
+      - name: Publish
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "${RUNNER_TEMP}/pr-status"
+          if gh api -H "Accept: application/vnd.github.raw" \
+              "repos/${GITHUB_REPOSITORY}/contents/pr-status.json?ref=pr-status" \
+              > ../published.json && cmp -s ../published.json pr-status.json; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git init --quiet --initial-branch=pr-status
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pr-status.json
+          git commit --quiet --message "Update pull request status"
+          gh auth setup-git
+          git push --force "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" pr-status
