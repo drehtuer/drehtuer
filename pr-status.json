@@ -1,0 +1,102 @@
+{
+  "ansible-drehtuer": {
+    "ready": 0,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "ansible-github": {
+    "ready": 1,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "ansible-homeassistant": {
+    "ready": 1,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "ansible-pihole": {
+    "ready": 0,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "ansible-workstation": {
+    "ready": 0,
+    "in_progress": 1,
+    "failed": 1
+  },
+  "AutomaticRecordDigitalizer": {
+    "ready": 0,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "BuildContainers": {
+    "ready": 0,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "dInfinityApp": {
+    "ready": 0,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "drehtuer": {
+    "ready": 0,
+    "in_progress": 0,
+    "failed": 1
+  },
+  "GardenWateringSystem": {
+    "ready": 0,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "HardwareInventory": {
+    "ready": 0,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "NextAlarmApp": {
+    "ready": 1,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "NextAuthApp": {
+    "ready": 0,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "NextGalleryApp": {
+    "ready": 0,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "NextLetter": {
+    "ready": 0,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "NextPodApp": {
+    "ready": 0,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "NextRssApp": {
+    "ready": 0,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "NextTimeTrackerApp": {
+    "ready": 0,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "pages-mirror-test": {
+    "ready": 0,
+    "in_progress": 0,
+    "failed": 0
+  },
+  "ShotgunApp": {
+    "ready": 0,
+    "in_progress": 0,
+    "failed": 0
+  }
+}
